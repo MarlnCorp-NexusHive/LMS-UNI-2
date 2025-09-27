@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTheme } from '../../context/ThemeContext';
-import { Building2, User, Phone, Mail, CheckCircle, AlertCircle, ArrowLeft, Sparkles, Shield, Globe, Users } from 'lucide-react';
+import { Building2, User, Phone, Mail, CheckCircle, AlertCircle, ArrowLeft, Sparkles, Shield, Globe, Users, RefreshCw, Clock } from 'lucide-react';
 
 const TenantCreation = () => {
   const navigate = useNavigate();
@@ -20,9 +20,12 @@ const TenantCreation = () => {
     createdBy: ''
   });
 
-  const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
-  const [availabilityResult, setAvailabilityResult] = useState(null);
+  const [isCreatingTenant, setIsCreatingTenant] = useState(false);
+  const [creationResult, setCreationResult] = useState(null);
   const [error, setError] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [showRetry, setShowRetry] = useState(false);
+  const [retryServices, setRetryServices] = useState([]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -31,52 +34,176 @@ const TenantCreation = () => {
       [name]: value
     }));
     
-    // Clear previous availability result when form changes
-    if (availabilityResult) {
-      setAvailabilityResult(null);
+    // Clear previous results when form changes
+    if (creationResult) {
+      setCreationResult(null);
+    }
+    if (error) {
+      setError('');
+    }
+    if (showRetry) {
+      setShowRetry(false);
     }
   };
 
-  const handleCheckAvailability = async () => {
+  const handleCreateTenant = async () => {
     // Validate required fields
+    if (!formData.companyName.trim()) {
+      setError('Company Name is required');
+      return;
+    }
     if (!formData.tenantId.trim()) {
       setError('Tenant ID is required');
       return;
     }
-
-    if (!formData.companyName.trim()) {
-      setError('Company name is required');
+    if (!formData.companySpoc.trim()) {
+      setError('Company SPOC is required');
+      return;
+    }
+    if (!formData.spocNumber.trim()) {
+      setError('SPOC Number is required');
+      return;
+    }
+    if (!formData.spocEmail.trim()) {
+      setError('SPOC Email is required');
+      return;
+    }
+    if (!formData.createdBy.trim()) {
+      setError('Created By is required');
       return;
     }
 
     setError('');
-    setIsCheckingAvailability(true);
+    setIsCreatingTenant(true);
+    setProgress(0);
+    setCreationResult(null);
+    setShowRetry(false);
 
     try {
-      // Simulate API call - replace with actual API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      console.log('🚀 Starting tenant creation for:', formData.tenantId);
       
-      // Mock availability check - randomly return available/unavailable
-      const isAvailable = Math.random() > 0.3; // 70% chance of being available
-      
-      setAvailabilityResult({
-        available: isAvailable,
-        message: isAvailable 
-          ? 'Tenant ID is available!' 
-          : 'Tenant ID is already taken. Please choose a different one.'
+      // Simulate progress updates
+      const progressInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 90) return prev;
+          return prev + Math.random() * 10;
+        });
+      }, 1000);
+
+      const response = await fetch('/tenant-api/tenants', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'tenantId': 'acme_04' // Hard-coded as requested
+        },
+        body: JSON.stringify({
+          companyName: formData.companyName,
+          tenantId: formData.tenantId,
+          companySpoc: formData.companySpoc,
+          spocNumber: formData.spocNumber,
+          spocEmail: formData.spocEmail,
+          createdBy: formData.createdBy
+        })
       });
-      
-      console.log('🔍 Availability check for tenant ID:', formData.tenantId);
-      console.log('✅ Result:', isAvailable ? 'Available' : 'Not Available');
-      
+
+      clearInterval(progressInterval);
+      setProgress(100);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('✅ Tenant creation response:', result);
+
+      setCreationResult(result);
+
+      // Check if there are failed services
+      if (result.schemaCreationResult && result.schemaCreationResult.failedServices > 0) {
+        setShowRetry(true);
+        setRetryServices(result.failedSchemaServicesList || []);
+      } else {
+        // If no failed services, navigate to admin account creation
+        console.log('✅ Tenant created successfully, navigating to admin account creation');
+        setTimeout(() => {
+          navigate('/tenant/admin-account', { 
+            state: { 
+              tenantData: result,
+              tenantId: formData.tenantId 
+            } 
+          });
+        }, 2000); // 2 second delay to show success message
+      }
+
     } catch (error) {
-      console.error('❌ Availability check failed:', error);
-      setAvailabilityResult({
-        available: false,
-        message: 'Failed to check availability. Please try again.'
-      });
+      console.error('❌ Tenant creation failed:', error);
+      setError(`Failed to create tenant: ${error.message}`);
     } finally {
-      setIsCheckingAvailability(false);
+      setIsCreatingTenant(false);
+    }
+  };
+
+  const handleRetrySchemas = async () => {
+    if (!creationResult || !formData.tenantId) return;
+
+    setIsCreatingTenant(true);
+    setProgress(0);
+    setError('');
+
+    try {
+      console.log('🔄 Retrying schema creation for:', formData.tenantId);
+
+      const progressInterval = setInterval(() => {
+        setProgress(prev => {
+          if (prev >= 90) return prev;
+          return prev + Math.random() * 10;
+        });
+      }, 1000);
+
+      const response = await fetch(`/tenant-api/tenants/${formData.tenantId}/retry-schemas`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'tenantId': formData.tenantId
+        },
+        body: JSON.stringify([
+          "marln-rbac-service",
+          "marln-user-service"
+        ])
+      });
+
+      clearInterval(progressInterval);
+      setProgress(100);
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('✅ Retry response:', result);
+
+      setCreationResult(result);
+      
+      // Check if retry was successful
+      if (result.schemaCreationResult && result.schemaCreationResult.failedServices === 0) {
+        console.log('✅ Retry successful, navigating to admin account creation');
+        setTimeout(() => {
+          navigate('/tenant/admin-account', { 
+            state: { 
+              tenantData: result,
+              tenantId: formData.tenantId 
+            } 
+          });
+        }, 2000); // 2 second delay to show success message
+      } else {
+        setShowRetry(result.schemaCreationResult && result.schemaCreationResult.failedServices > 0);
+      }
+
+    } catch (error) {
+      console.error('❌ Retry failed:', error);
+      setError(`Failed to retry schema creation: ${error.message}`);
+    } finally {
+      setIsCreatingTenant(false);
     }
   };
 
@@ -305,7 +432,7 @@ const TenantCreation = () => {
                 <div className="space-y-2">
                   <label className="flex items-center space-x-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                     <Users className="h-4 w-4 text-orange-500" />
-                    <span>{t('tenant.creation.createdBy', 'Created By')} *</span>
+                    <span>{t('tenant.creation.createdBy', 'Creator Email ID')} *</span>
                   </label>
                   <input
                     type="email"
@@ -326,45 +453,136 @@ const TenantCreation = () => {
                   </div>
                 )}
 
-                {/* Availability Result */}
-                {availabilityResult && (
-                  <div className={`flex items-center space-x-3 p-4 border rounded-xl backdrop-blur-sm ${
-                    availabilityResult.available
-                      ? 'bg-green-50/80 dark:bg-green-900/20 border-green-200 dark:border-green-800'
-                      : 'bg-red-50/80 dark:bg-red-900/20 border-red-200 dark:border-red-800'
-                  }`}>
-                    {availabilityResult.available ? (
-                      <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
-                    ) : (
-                      <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
-                    )}
-                    <span className={`text-sm ${
-                      availabilityResult.available
-                        ? 'text-green-700 dark:text-green-300'
-                        : 'text-red-700 dark:text-red-300'
-                    }`}>
-                      {availabilityResult.message}
-                    </span>
+                {/* Progress Bar */}
+                {isCreatingTenant && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-3 p-4 bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl backdrop-blur-sm">
+                      <Clock className="h-5 w-5 text-blue-600 flex-shrink-0 animate-spin" />
+                      <div className="flex-1">
+                        <div className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-2">
+                          Creating your tenant space... This may take up to 5 minutes.
+                        </div>
+                        <div className="w-full bg-blue-200 dark:bg-blue-800 rounded-full h-2">
+                          <div 
+                            className="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-out"
+                            style={{ width: `${progress}%` }}
+                          ></div>
+                        </div>
+                        <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                          {Math.round(progress)}% complete
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
 
-                {/* Check Availability Button */}
+                {/* Creation Result */}
+                {creationResult && (
+                  <div className="space-y-4">
+                    {/* Overall Success */}
+                    <div className={`flex items-center space-x-3 p-4 border rounded-xl backdrop-blur-sm ${
+                      creationResult.overallSuccess
+                        ? 'bg-green-50/80 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+                        : 'bg-red-50/80 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+                    }`}>
+                      {creationResult.overallSuccess ? (
+                        <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                      ) : (
+                        <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+                      )}
+                      <div className="flex-1">
+                        <div className={`text-sm font-medium ${
+                          creationResult.overallSuccess
+                            ? 'text-green-700 dark:text-green-300'
+                            : 'text-red-700 dark:text-red-300'
+                        }`}>
+                          {creationResult.overallSuccess ? 'Tenant Created Successfully!' : 'Tenant Creation Failed'}
+                        </div>
+                        <div className={`text-xs ${
+                          creationResult.overallSuccess
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}>
+                          {creationResult.message}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Schema Creation Details */}
+                    {creationResult.schemaCreationResult && (
+                      <div className="bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
+                        <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Schema Creation Status
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600 dark:text-gray-400">Total Services:</span>
+                            <span className="font-medium">{creationResult.schemaCreationResult.totalServices}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600 dark:text-gray-400">Successful:</span>
+                            <span className="font-medium text-green-600">{creationResult.schemaCreationResult.successfulServices}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600 dark:text-gray-400">Failed:</span>
+                            <span className="font-medium text-red-600">{creationResult.schemaCreationResult.failedServices}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600 dark:text-gray-400">Completed:</span>
+                            <span className="font-medium">{new Date(creationResult.schemaCreationResult.completedAt).toLocaleTimeString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Retry Button */}
+                    {showRetry && (
+                      <div className="bg-yellow-50/80 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-4">
+                        <div className="flex items-center space-x-3 mb-3">
+                          <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0" />
+                          <div className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
+                            Some services failed to initialize. You can retry the failed services.
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleRetrySchemas}
+                          disabled={isCreatingTenant}
+                          className="w-full bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700 disabled:from-gray-400 disabled:to-gray-400 text-white py-3 px-4 rounded-lg font-medium transition-all duration-300 flex items-center justify-center space-x-2"
+                        >
+                          {isCreatingTenant ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                              <span>Retrying...</span>
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw className="h-4 w-4" />
+                              <span>Retry Failed Services</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Create Tenant Button */}
                 <div className="pt-4">
                   <button
                     type="button"
-                    onClick={handleCheckAvailability}
-                    disabled={isCheckingAvailability || !formData.tenantId.trim() || !formData.companyName.trim()}
+                    onClick={handleCreateTenant}
+                    disabled={isCreatingTenant || !formData.tenantId.trim() || !formData.companyName.trim() || !formData.companySpoc.trim() || !formData.spocNumber.trim() || !formData.spocEmail.trim() || !formData.createdBy.trim()}
                     className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 disabled:from-gray-400 disabled:to-gray-400 text-white py-4 px-6 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center space-x-3 shadow-lg hover:shadow-xl disabled:shadow-none transform hover:scale-[1.02] disabled:scale-100"
                   >
-                    {isCheckingAvailability ? (
+                    {isCreatingTenant ? (
                       <>
                         <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                        <span>{t('tenant.creation.checking', 'Checking Availability...')}</span>
+                        <span>Creating your space...</span>
                       </>
                     ) : (
                       <>
-                        <Shield className="h-5 w-5" />
-                        <span>{t('tenant.creation.checkAvailability', 'Check Availability')}</span>
+                        <Building2 className="h-5 w-5" />
+                        <span>Create my space</span>
                       </>
                     )}
                   </button>

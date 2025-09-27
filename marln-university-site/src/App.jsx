@@ -61,6 +61,7 @@ import { TourProvider } from './context/TourContext.jsx';
 import TourLauncher from './components/TourLauncher.jsx';
 import LoginDemo from './components/LoginDemo.jsx';
 import TenantCreation from './pages/tenant/TenantCreation.jsx';
+import AdminAccountCreation from './pages/tenant/AdminAccountCreation.jsx';
 
 // i18n setup and language provider
 import './i18n/index.js';
@@ -127,6 +128,7 @@ function App() {
             <Routes>
               {/* Routes without TenantProvider */}
               <Route path="/tenant" element={<TenantCreation />} />
+              <Route path="/tenant/admin-account" element={<AdminAccountCreation />} />
               
               {/* Routes with TenantProvider */}
               <Route path="/*" element={

@@ -17,6 +17,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/rbac/, '/rbac')
+      },
+      '/tenant-api': {
+        target: 'http://ec2-51-112-255-103.me-central-1.compute.amazonaws.com:8085',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/tenant-api/, '/api/v1')
       }
     }
   }
