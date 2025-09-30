@@ -7,6 +7,7 @@ import StudentDashboard from './pages/student/StudentDashboard.jsx';
 import Unauthorized from './pages/Unauthorized.jsx';
 import PrivateRoute from './routes/PrivateRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { TenantProvider } from './context/TenantContext.jsx';
 import ProgramManagement from './pages/admin/ProgramManagement.jsx';
 import InstructorManagement from './pages/admin/InstructorManagement.jsx';
 import CourseManagement from './pages/admin/CourseManagement.jsx';
@@ -58,6 +59,9 @@ import Insights from './pages/instructor/Insights.jsx';
 import Events from './pages/instructor/Events.jsx';
 import { TourProvider } from './context/TourContext.jsx';
 import TourLauncher from './components/TourLauncher.jsx';
+import LoginDemo from './components/LoginDemo.jsx';
+import TenantCreation from './pages/tenant/TenantCreation.jsx';
+import AdminAccountCreation from './pages/tenant/AdminAccountCreation.jsx';
 
 // i18n setup and language provider
 import './i18n/index.js';
@@ -120,12 +124,20 @@ function App() {
       <AccessibilityBarWrapper />
       <LanguageProvider>
         <ThemeProvider>
-          <AuthProvider>
-            <TourProvider>
-              <RouterComponent>
-                <Routes>
-                  <Route path="/" element={<LoginPage />} />
-                  <Route path="/unauthorized" element={<Unauthorized />} />
+          <RouterComponent>
+            <Routes>
+              {/* Routes without TenantProvider */}
+              <Route path="/tenant" element={<TenantCreation />} />
+              <Route path="/tenant/admin-account" element={<AdminAccountCreation />} />
+              
+              {/* Routes with TenantProvider */}
+              <Route path="/*" element={
+                <TenantProvider>
+                  <AuthProvider>
+                    <TourProvider>
+                      <Routes>
+                        <Route path="/" element={<LoginPage />} />
+                        <Route path="/unauthorized" element={<Unauthorized />} />
 
                   {/* Protected Routes */}
                   <Route element={<PrivateRoute allowedRoles={['admin']} />}>
@@ -182,12 +194,16 @@ function App() {
                     <Route path="/student/assignment-submission/mini-thesis" element={<MiniThesisSubmissionForm />} />
                     <Route path="/student/check-my-vae" element={<CheckMyVAE />} />
                     <Route path="/student/zoola-report" element={<ZoolaReport />} />
-                  </Route>
-                </Routes>
-                <TourLauncher />
-              </RouterComponent>
-            </TourProvider>
-          </AuthProvider>
+                        </Route>
+                      </Routes>
+                      <TourLauncher />
+                      <LoginDemo />
+                    </TourProvider>
+                  </AuthProvider>
+                </TenantProvider>
+              } />
+            </Routes>
+          </RouterComponent>
         </ThemeProvider>
       </LanguageProvider>
     </AccessibilityProvider>

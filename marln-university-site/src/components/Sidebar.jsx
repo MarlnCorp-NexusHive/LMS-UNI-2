@@ -30,6 +30,8 @@ import { useAuth } from '../context/AuthContext';
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
 import LanguageSwitcher from './LanguageSwitcher';
+import TenantSelector from './TenantSelector';
+import ApiStatusIndicator from './ApiStatusIndicator';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../context/LanguageContext';
 import { useAccessibility } from '../context/AccessibilityContext';
@@ -183,7 +185,7 @@ const studentMenuItems = [
 export default function Sidebar({ role: propRole }) {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
-  const { role: authRole, logout } = useAuth();
+  const { role: authRole, logout, userDetails, isLoadingUserDetails } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
@@ -229,8 +231,14 @@ export default function Sidebar({ role: propRole }) {
   // Determine active tab based on current path
   const activeTab = menuItems.find(item => location.pathname.startsWith(item.path))?.id;
 
-  // Get user display name based on role
+  // Get user display name based on real user data or fallback to demo names
   const getUserDisplayName = () => {
+    // Use real user data if available
+    if (userDetails && userDetails.displayName) {
+      return userDetails.displayName;
+    }
+    
+    // Fallback to demo names if user details are not loaded yet
     switch (role) {
       case 'instructor':
         return 'Dr. Emily Carter';
@@ -282,6 +290,16 @@ export default function Sidebar({ role: propRole }) {
           </div>
           <h1 className="text-xl font-bold">{t('sidebar.brand')}</h1>
         </div>
+        
+        {/* Tenant Selector */}
+        <div className="mt-3">
+          <TenantSelector className="w-full" />
+        </div>
+        
+        {/* API Status */}
+        <div className="mt-2 flex justify-end">
+          <ApiStatusIndicator />
+        </div>
       </div>
 
       {/* User Info */}
@@ -293,10 +311,19 @@ export default function Sidebar({ role: propRole }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 rounded-full bg-blue-500 dark:bg-blue-700 flex items-center justify-center text-white text-sm font-bold">
-              {getUserDisplayName().split(' ').map(word => word[0]).join('')}
+              {userDetails && userDetails.initials ? userDetails.initials : getUserDisplayName().split(' ').map(word => word[0]).join('')}
             </div>
             <div>
-              <p className="font-medium">{getUserDisplayName()}</p>
+              <p className="font-medium">
+                {isLoadingUserDetails ? (
+                  <span className="flex items-center space-x-2">
+                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+                    <span>Loading...</span>
+                  </span>
+                ) : (
+                  getUserDisplayName()
+                )}
+              </p>
               <p className="text-sm text-[#4a6baa] dark:text-blue-300">{t(`sidebar.roles.${role}`)}</p>
             </div>
           </div>

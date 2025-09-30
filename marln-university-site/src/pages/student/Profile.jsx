@@ -4,33 +4,73 @@ import { UserCircle, Camera, Mail, Phone, Briefcase, Building2, Calendar, Globe,
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
 import { useTour } from '../../context/TourContext.jsx';
+import { useAuth } from '../../context/AuthContext';
 
-const mockProfile = {
-  name: 'John Smith',
-  email: 'john.smith@example.com',
-  phone: '+1 234-567-8901',
+// Default profile structure for fallback
+const defaultProfile = {
+  name: 'Loading...',
+  email: '',
+  phone: '',
   role: 'Student',
-  program: 'Computer Science',
-  year: '2023',
-  dob: '2000-05-15',
-  gender: 'Male',
-  address: '123 University Ave, City, Country',
-  nationality: 'USA',
-  linkedin: 'https://linkedin.com/in/johnsmith',
-  github: 'https://github.com/johnsmith',
-      lastLogin: '2025-06-10 14:23',
+  program: '',
+  year: '',
+  dob: '',
+  gender: '',
+  address: '',
+  nationality: '',
+  linkedin: '',
+  github: '',
+  lastLogin: '',
   profilePic: '',
-  stats: { courses: 5, assignments: 3, activity: 87, completion: 80 }
+  stats: { courses: 0, assignments: 0, activity: 0, completion: 0 }
+};
+
+// Function to map API user data to profile structure
+const mapApiDataToProfile = (userDetails, user) => {
+  if (!userDetails) return defaultProfile;
+  
+  return {
+    name: userDetails.displayName || `${userDetails.userFirstName || ''} ${userDetails.userLastName || ''}`.trim(),
+    email: userDetails.email || '',
+    phone: '', // Not available in API
+    role: userDetails.userType || user?.role || 'Student',
+    program: '', // Not available in API
+    year: '', // Not available in API
+    dob: '', // Not available in API
+    gender: '', // Not available in API
+    address: '', // Not available in API
+    nationality: '', // Not available in API
+    linkedin: '', // Not available in API
+    github: '', // Not available in API
+    lastLogin: userDetails.lastActive ? new Date(userDetails.lastActive).toLocaleString() : 'Never',
+    profilePic: '',
+    stats: { 
+      courses: 0, // Not available in API
+      assignments: 0, // Not available in API
+      activity: 0, // Not available in API
+      completion: 0 // Not available in API
+    }
+  };
 };
 
 export default function StudentProfile() {
   const { t, i18n } = useTranslation();
   const { startTour } = useTour();
-  const [profile, setProfile] = useState(mockProfile);
+  const { userDetails, user, isLoadingUserDetails } = useAuth();
+  const [profile, setProfile] = useState(defaultProfile);
   const [pic, setPic] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const { showBar, setShowBar } = useAccessibility();
+
+  // Update profile when user details are loaded
+  useEffect(() => {
+    if (userDetails) {
+      const mappedProfile = mapApiDataToProfile(userDetails, user);
+      setProfile(mappedProfile);
+      console.log('✅ Profile updated with real user data:', mappedProfile);
+    }
+  }, [userDetails, user]);
 
   useEffect(() => {
     const onLaunch = () => {
@@ -126,9 +166,9 @@ export default function StudentProfile() {
             <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-1">{profile.name}</h2>
             <p className="text-blue-700 dark:text-blue-400 font-medium mb-2">{profile.role}</p>
             <div className="flex flex-col items-center text-gray-500 dark:text-gray-300 text-sm mb-4">
-              <span className="flex items-center gap-1"><Mail size={16} /> {profile.email}</span>
-              <span className="flex items-center gap-1"><Phone size={16} /> {profile.phone}</span>
-              <span className="flex items-center gap-1"><Building2 size={16} /> {profile.program}</span>
+              <span className="flex items-center gap-1"><Mail size={16} /> {profile.email || 'Not provided'}</span>
+              {profile.phone && <span className="flex items-center gap-1"><Phone size={16} /> {profile.phone}</span>}
+              {profile.program && <span className="flex items-center gap-1"><Building2 size={16} /> {profile.program}</span>}
             </div>
             <div className="w-full mt-4">
               <div className="mb-2 text-xs text-gray-400 dark:text-gray-500">{t('student.profile.completion')}</div>
@@ -139,7 +179,7 @@ export default function StudentProfile() {
             </div>
             <div className="w-full mt-6 flex flex-col gap-2">
               <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-blue-700 dark:text-blue-400 hover:underline"><Linkedin size={18}/> {t('student.profile.social.linkedin')}</a>
-              <a href={profile.github} target="_blank" rel="noopener noreferrer" className="flex items_center gap-2 text-gray-800 dark:text-gray-100 hover:underline flex items-center gap-2 text-gray-800 dark:text-gray-100 hover:underline"><Github size={18}/> {t('student.profile.social.github')}</a>
+              <a href={profile.github} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-gray-800 dark:text-gray-100 hover:underline"><Github size={18}/> {t('student.profile.social.github')}</a>
               <a href="/admin/data-retention" className="mt-2 px-3 py-2 bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-400 rounded-md text-sm font-semibold text-center hover:underline">{t('student.profile.viewDataRetention')}</a>
               <label className="flex items-center gap-2 mt-4 cursor-pointer select-none text-sm text-gray-700 dark:text-gray-200">
                 <input type="checkbox" checked={showBar} onChange={e => setShowBar(e.target.checked)} className="accent-blue-600" />
@@ -152,47 +192,74 @@ export default function StudentProfile() {
           <div className="col-span-2 flex flex-col gap-8" data-tour="student-profile-form">
             {/* Edit Form */}
             <form className="bg-white dark:bg-gray-800 rounded-xl shadow p-6 grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+              {/* Available from API */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.fullName')}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('student.profile.form.fullName')} 
+                  <span className="text-green-600 text-xs ml-1">✓ From API</span>
+                </label>
                 <input type="text" name="name" value={profile.name} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" required />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.email')}</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('student.profile.form.email')} 
+                  <span className="text-green-600 text-xs ml-1">✓ From API</span>
+                </label>
                 <input type="email" name="email" value={profile.email} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" required />
               </div>
+              
+              {/* Not available in API - show as disabled or placeholder */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.phone')}</label>
-                <input type="tel" name="phone" value={profile.phone} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" required />
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.phone')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <input type="tel" name="phone" value={profile.phone} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" placeholder="Not available in API" disabled />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.program')}</label>
-                <input type="text" name="program" value={profile.program} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" />
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.program')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <input type="text" name="program" value={profile.program} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" placeholder="Not available in API" disabled />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.year')}</label>
-                <input type="text" name="year" value={profile.year} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" />
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.year')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <input type="text" name="year" value={profile.year} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" placeholder="Not available in API" disabled />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.dob')}</label>
-                <input type="date" name="dob" value={profile.dob} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" />
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.dob')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <input type="date" name="dob" value={profile.dob} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" disabled />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.gender')}</label>
-                <select name="gender" value={profile.gender} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100">
-                  <option value="">{t('student.profile.form.genderSelect')}</option>
-                  <option value="Male">{t('student.profile.form.genderMale')}</option>
-                  <option value="Female">{t('student.profile.form.genderFemale')}</option>
-                  <option value="Other">{t('student.profile.form.genderOther')}</option>
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.gender')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <select name="gender" value={profile.gender} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" disabled>
+                  <option value="">Not available in API</option>
                 </select>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.address')}</label>
-                <input type="text" name="address" value={profile.address} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100" />
+                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                  {t('student.profile.form.address')} 
+                  <span className="text-gray-400 text-xs ml-1">Not in API</span>
+                </label>
+                <input type="text" name="address" value={profile.address} onChange={handleChange} className="mt-1 block w-full border border-gray-200 dark:border-gray-600 rounded-md py-2 px-3 bg-gray-50 dark:bg-gray-700 text-gray-400 dark:text-gray-500" placeholder="Not available in API" disabled />
               </div>
-                              <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('student.profile.form.role')}</label>
-                  <input type="text" name="role" value={profile.role} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-400" disabled />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('student.profile.form.role')} 
+                  <span className="text-green-600 text-xs ml-1">✓ From API</span>
+                </label>
+                <input type="text" name="role" value={profile.role} onChange={handleChange} className="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-md py-2 px-3 dark:bg-gray-700 dark:text-gray-100 disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:text-gray-500 dark:disabled:text-gray-400" disabled />
+              </div>
               <div className="md:col-span-2 flex gap-4 mt-2">
                 <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800">{t('student.profile.form.save')}</button>
               </div>
@@ -200,17 +267,62 @@ export default function StudentProfile() {
 
             {/* Quick Stats & Activity */}
             <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-6 flex flex-col gap-4" data-tour="student-profile-stats">
-              <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300 font-semibold mb-2"><Activity size={18}/> {t('student.profile.activity.title')}</div>
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300"><CheckCircle size={16}/> {t('student.profile.activity.lastLogin')}: <span className="font-medium text-gray-700 dark:text-gray-100">{profile.lastLogin}</span></div>
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300"><BarChart2 size={16}/> {t('student.profile.activity.courses')}: <span className="font-medium text-blue-700 dark:text-blue-400">{profile.stats.courses}</span></div>
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300"><BarChart2 size={16}/> {t('student.profile.activity.assignments')}: <span className="font-medium text-yellow-700 dark:text-yellow-400">{profile.stats.assignments}</span></div>
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300"><BarChart2 size={16}/> {t('student.profile.activity.score')}: <span className="font-medium text-green-700 dark:text-green-400">{profile.stats.activity}%</span></div>
-              <div className="w-full mt-2">
-                <div className="mb-1 text-xs text-gray-400 dark:text-gray-500">{t('student.profile.activity.monthly')}</div>
-                <div className="flex items-end gap-1 h-16">
-                  {[60, 80, 70, 90, 87, 75, 95].map((val, i) => (
-                    <div key={i} className="flex-1 bg-blue-200 rounded-t dark:bg-blue-700" style={{ height: `${val}%` }}></div>
-                  ))}
+              <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300 font-semibold mb-2">
+                <Activity size={18}/> {t('student.profile.activity.title')}
+                {isLoadingUserDetails && <span className="text-xs text-blue-500">(Loading...)</span>}
+              </div>
+              
+              {/* API-based information */}
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+                <CheckCircle size={16}/> 
+                {t('student.profile.activity.lastLogin')}: 
+                <span className="font-medium text-gray-700 dark:text-gray-100">
+                  {profile.lastLogin || 'Never'}
+                </span>
+              </div>
+              
+              {/* User ID from API */}
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+                <Key size={16}/> 
+                User ID: 
+                <span className="font-medium text-gray-700 dark:text-gray-100 font-mono text-xs">
+                  {userDetails?.id || 'Not available'}
+                </span>
+              </div>
+              
+              {/* User Type from API */}
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+                <UserCircle size={16}/> 
+                User Type: 
+                <span className="font-medium text-blue-700 dark:text-blue-400">
+                  {userDetails?.userType || 'Not available'}
+                </span>
+              </div>
+              
+              {/* Account Status */}
+              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+                <CheckCircle size={16}/> 
+                Account Status: 
+                <span className={`font-medium ${userDetails?.isActive ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
+                  {userDetails?.isActive ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              
+              {/* Created/Updated info */}
+              {userDetails?.createdAt && (
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-300">
+                  <Calendar size={16}/> 
+                  Created: 
+                  <span className="font-medium text-gray-700 dark:text-gray-100">
+                    {new Date(userDetails.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              )}
+              
+              {/* Note about unavailable stats */}
+              <div className="mt-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                <div className="text-xs text-yellow-700 dark:text-yellow-300">
+                  <strong>Note:</strong> Course statistics, assignments, and activity scores are not available in the current API response. These would need additional API endpoints to be populated.
                 </div>
               </div>
             </div>

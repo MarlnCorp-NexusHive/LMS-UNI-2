@@ -4,28 +4,67 @@ import { UserCircle, Camera, Mail, Phone, Briefcase, Building2, Calendar, Globe,
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useTranslation } from 'react-i18next';
 import { useTour } from '../../context/TourContext.jsx';
+import { useAuth } from '../../context/AuthContext';
 
-const mockProfile = {
-  name: 'Alex Johnson',
-  email: 'alex.johnson@university.edu',
-  phone: '+1 234-567-8901',
+// Default profile structure for fallback
+const defaultProfile = {
+  name: 'Loading...',
+  email: '',
+  phone: '',
   role: 'Admin',
-  department: 'IT',
-  dob: '1985-06-15',
-  gender: 'Male',
-  address: '123 University Ave, City, Country',
-  nationality: 'USA',
-  linkedin: 'https://linkedin.com/in/alexjohnson',
-  github: 'https://github.com/alexjohnson',
-      lastLogin: '2025-06-10 14:23',
+  department: '',
+  dob: '',
+  gender: '',
+  address: '',
+  nationality: '',
+  linkedin: '',
+  github: '',
+  lastLogin: '',
   profilePic: '',
-  stats: { courses: 12, billsPaid: 8, activity: 87, completion: 80 }
+  stats: { courses: 0, billsPaid: 0, activity: 0, completion: 0 }
+};
+
+// Function to map API user data to profile structure
+const mapApiDataToProfile = (userDetails, user) => {
+  if (!userDetails) return defaultProfile;
+  
+  return {
+    name: userDetails.displayName || `${userDetails.userFirstName || ''} ${userDetails.userLastName || ''}`.trim(),
+    email: userDetails.email || '',
+    phone: '', // Not available in API
+    role: userDetails.userType || user?.role || 'Admin',
+    department: '', // Not available in API
+    dob: '', // Not available in API
+    gender: '', // Not available in API
+    address: '', // Not available in API
+    nationality: '', // Not available in API
+    linkedin: '', // Not available in API
+    github: '', // Not available in API
+    lastLogin: userDetails.lastActive ? new Date(userDetails.lastActive).toLocaleString() : 'Never',
+    profilePic: '',
+    stats: { 
+      courses: 0, // Not available in API
+      billsPaid: 0, // Not available in API
+      activity: 0, // Not available in API
+      completion: 0 // Not available in API
+    }
+  };
 };
 
 export default function Profile() {
   const { t, i18n } = useTranslation();
   const { startTour } = useTour();
-  const [profile, setProfile] = useState(mockProfile);
+  const { userDetails, user, isLoadingUserDetails } = useAuth();
+  const [profile, setProfile] = useState(defaultProfile);
+
+  // Update profile when user details are loaded
+  useEffect(() => {
+    if (userDetails) {
+      const mappedProfile = mapApiDataToProfile(userDetails, user);
+      setProfile(mappedProfile);
+      console.log('✅ Admin Profile updated with real user data:', mappedProfile);
+    }
+  }, [userDetails, user]);
 
   useEffect(() => {
     const onLaunch = () => {

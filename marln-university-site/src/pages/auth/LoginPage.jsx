@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useTenant } from '../../context/TenantContext';
+import authService from '../../services/authService';
 import userData from '../../data/user';
 const logo = 'https://lms-frontend-resources.s3.ap-south-1.amazonaws.com/marlnlogopng.png';
 import banner from '../../assets/banner.png';
@@ -12,27 +14,85 @@ import { Sun, Moon, Globe } from 'lucide-react';
 
 const LoginPage = () => {
   const { login, logout } = useAuth();
+  const { currentTenant, getTenantConfig, clearTenantData } = useTenant();
   const navigate = useNavigate();
   const { isRTL, toggleLanguage, currentLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const { t } = useTranslation();
 
+  const [tenantId, setTenantId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [useApiMode] = useState(true); // Always use API mode
 
-  const handleLogin = (e) => {
+  // Clear tenant data when login page loads to prevent automatic redirects
+  useEffect(() => {
+    clearTenantData();
+  }, [clearTenantData]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
+    setError('');
     logout();
-    const user = userData.find(
-      (u) => u.email === email && u.password === password
-    );
 
-    if (user) {
-      login(user.role);
-      navigate(`/${user.role}/dashboard`);
-    } else {
-      setError(t('auth.invalidCredentials'));
+    // Validate required fields
+    if (!tenantId.trim()) {
+      setError('Registered Tenant ID is required');
+      setIsLoading(false);
+      return;
+    }
+    if (!email.trim()) {
+      setError('Email is required');
+      setIsLoading(false);
+      return;
+    }
+    if (!password.trim()) {
+      setError('Password is required');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      // API-based authentication with two-step process
+      const response = await authService.login({
+        email,
+        password,
+        tenantId: tenantId,
+        rememberMe: false
+      });
+
+      if (response.success) {
+        const { user, tenant } = response;
+        console.log('🔍 Login Response:', response);
+        console.log('🔍 User Role from API:', user.role);
+        console.log('🔍 Navigation Path:', `/${user.role}/dashboard`);
+        
+        login(user.role, user); // Pass full user object
+        
+        // Debug navigation
+        const navigationPath = `/${user.role}/dashboard`;
+        console.log('🔍 Attempting navigation to:', navigationPath);
+        
+        // Check if the route exists
+        const validRoutes = ['/admin/dashboard', '/instructor/dashboard', '/student/dashboard'];
+        if (!validRoutes.includes(navigationPath)) {
+          console.error('❌ Invalid route:', navigationPath);
+          setError(`Invalid role: ${user.role}. Valid roles are: admin, instructor, student`);
+          return;
+        }
+        
+        navigate(navigationPath);
+      } else {
+        setError(response.message || t('auth.invalidCredentials'));
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      setError(error.message || t('auth.loginError'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -88,9 +148,33 @@ const LoginPage = () => {
             <img src={logo} alt="MarLn" className="mx-auto w-24 mb-4" />
             <h2 className="text-2xl font-bold text-blue-700 dark:text-blue-400">{t('auth.signInTitle')}</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">{t('auth.subtitle')}</p>
+            
+            {/* Tenant Info */}
+            {currentTenant && (
+              <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                <p className="text-xs text-blue-600 dark:text-blue-400">
+                  {t('auth.loggingInto', 'Logging into')}: <strong>{currentTenant.name}</strong>
+                </p>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t('auth.tenantId', 'Registered Tenant ID')}
+                <span className="text-red-500 ml-1">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder={t('auth.tenantIdPlaceholder', 'Enter your registered tenant ID')}
+                value={tenantId}
+                onChange={(e) => setTenantId(e.target.value)}
+                className="w-full px-4 py-2 mt-1 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
+                dir="ltr"
+                required
+              />
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('auth.email')}</label>
               <input
@@ -119,10 +203,32 @@ const LoginPage = () => {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white py-2 rounded-lg font-semibold shadow-md transition-colors duration-200"
+              disabled={isLoading}
+              className="w-full bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white py-2 rounded-lg font-semibold shadow-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2"
             >
-              {t('common.login')}
+              {isLoading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>{t('auth.loggingIn', 'Logging in...')}</span>
+                </>
+              ) : (
+                <span>{t('common.login')}</span>
+              )}
             </button>
+
+            {/* Tenant Creation Link */}
+            <div className="text-center">
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                {t('auth.needTenant', 'Need to create a new tenant?')}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/tenant')}
+                className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm font-medium underline"
+              >
+                {t('auth.createTenant', 'Create New Tenant')}
+              </button>
+            </div>
           </form>
         </div>
       </div>
