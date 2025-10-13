@@ -1,6 +1,6 @@
 [build]
-  publish = "marln-university-site/dist"
-  command = "cd marln-university-site && npm run build"
+  publish = "dist"
+  command = "npm run build"
 
 [build.environment]
   NODE_VERSION = "18"
