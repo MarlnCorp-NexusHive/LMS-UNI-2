@@ -1,0 +1,18 @@
+{
+  "name": "lms-uni-2-api-inti",
+  "version": "1.0.0",
+  "description": "Code repository of MarlnCorp University Vertical <p>Code layout will be React Vite and TailwindCss</p>",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

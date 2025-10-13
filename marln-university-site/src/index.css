@@ -1,0 +1,406 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=OpenDyslexic:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dyslexie:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tour Dialog Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 300ms ease-out;
+}
+
+.animate-slideInUp {
+  animation: slideInUp 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Enhanced Tour Spotlight - Simple and effective */
+@keyframes tourPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(109, 40, 217, 0);
+  }
+}
+
+/* Simple tour transitions */
+.__react_joyride__tooltip {
+  transition: all 0.3s ease-out !important;
+}
+
+.__react_joyride__spotlight {
+  transition: all 0.4s ease-out !important;
+}
+
+.__react_joyride__overlay {
+  transition: opacity 0.3s ease-out !important;
+}
+
+/* Controlled scrolling behavior for tours */
+body.react-joyride-active {
+  overflow: auto !important;
+}
+
+/* Prevent tooltip from affecting document flow */
+.__react_joyride__tooltip {
+  position: fixed !important;
+  max-width: 350px !important;
+  z-index: 20001 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep Joyride container as a true overlay that doesn't change layout */
+[data-react-joyride] {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  z-index: 20000 !important;
+}
+
+[data-react-joyride] * {
+  pointer-events: auto !important;
+}
+
+/* Ensure overlay and floater are fixed and never stretch the page */
+.__react_joyride__overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Enhanced Markdown Content Styling */
+.markdown-content {
+  line-height: 1.8;
+}
+
+.markdown-content h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 1.5rem;
+  margin-top: 2rem;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+}
+
+.markdown-content h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 1rem;
+  margin-top: 1.5rem;
+  border-left: 4px solid #3b82f6;
+  padding-left: 1rem;
+}
+
+.markdown-content h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #4b5563;
+  margin-bottom: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.markdown-content p {
+  margin-bottom: 1rem;
+  line-height: 1.7;
+}
+
+.markdown-content ul, .markdown-content ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.markdown-content li {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.markdown-content strong {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.markdown-content em {
+  font-style: italic;
+  color: #6b7280;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid #e5e7eb;
+  padding-left: 1rem;
+  margin: 1rem 0;
+  font-style: italic;
+  color: #6b7280;
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 2px solid #e5e7eb;
+  margin: 2rem 0;
+}
+
+/* Dark mode support */
+.dark .markdown-content h1 {
+  color: #f9fafb;
+  border-bottom-color: #4b5563;
+}
+
+.dark .markdown-content h2 {
+  color: #e5e7eb;
+  border-left-color: #60a5fa;
+}
+
+.dark .markdown-content h3 {
+  color: #d1d5db;
+}
+
+.dark .markdown-content strong {
+  color: #f9fafb;
+}
+
+.dark .markdown-content em {
+  color: #9ca3af;
+}
+
+.dark .markdown-content blockquote {
+  border-left-color: #4b5563;
+  color: #9ca3af;
+}
+
+.dark .markdown-content hr {
+  border-top-color: #4b5563;
+}
+
+/* Enhanced Table Styling for Markdown */
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.markdown-content thead {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.markdown-content th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #1e293b;
+  border-bottom: 2px solid #e2e8f0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.markdown-content td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.markdown-content tr:hover {
+  background-color: #f8fafc;
+  transition: background-color 0.2s ease;
+}
+
+.markdown-content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Dark mode table support */
+.dark .markdown-content table {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+}
+
+.dark .markdown-content thead {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+.dark .markdown-content th {
+  color: #f1f5f9;
+  border-bottom-color: #475569;
+}
+
+.dark .markdown-content td {
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+.dark .markdown-content tr:hover {
+  background-color: #1e293b;
+}
+
+/* Responsive table support */
+@media (max-width: 768px) {
+  .markdown-content table {
+    font-size: 0.875rem;
+  }
+  
+  .markdown-content th,
+  .markdown-content td {
+    padding: 8px 12px;
+  }
+}
+
+
+
+.__floater,
+.__floater__container,
+.__react_joyride__tooltip__container {
+  position: fixed !important;
+  box-sizing: border-box !important;
+}
+
+/* Ensure proper positioning without layout breaks */
+.__react_joyride__tooltip--top,
+.__react_joyride__tooltip--top-start,
+.__react_joyride__tooltip--top-end {
+  transform: translateY(-10px) !important;
+}
+
+.__react_joyride__tooltip--bottom,
+.__react_joyride__tooltip--bottom-start, 
+.__react_joyride__tooltip--bottom-end {
+  transform: translateY(10px) !important;
+}
+
+.__react_joyride__tooltip--left,
+.__react_joyride__tooltip--left-start,
+.__react_joyride__tooltip--left-end {
+  transform: translateX(-10px) !important;
+}
+
+.__react_joyride__tooltip--right,
+.__react_joyride__tooltip--right-start,
+.__react_joyride__tooltip--right-end {
+  transform: translateX(10px) !important;
+}
+
+/* Force Joyride container to not interfere with page layout */
+[data-react-joyride] {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+/* Allow interaction only with tour elements */
+[data-react-joyride] * {
+  pointer-events: auto !important;
+}
+
+/* Ensure overlay doesn't interfere with scrolling */
+.__react_joyride__overlay {
+  position: fixed !important;
+  overflow: hidden !important;
+}
+
+
+
+
+
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+}
+
+/* RTL Support */
+[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+.lang-ar {
+  font-family: 'Cairo', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+.lang-ar * { font-family: inherit; }
+
+/* Optional RTL tweaks if needed */
+[dir="rtl"] .text-left { text-align: right; }
+[dir="rtl"] .text-right { text-align: left; }
+
+/* Custom Scrollbar Styles for the whole app */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #3b82f6 30%, #a78bfa 70%);
+  border-radius: 8px;
+  min-height: 40px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #2563eb 30%, #7c3aed 70%);
+}
+::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.04);
+  border-radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  body:not(.light) {
+    background: #111827;
+    color: #f3f4f6;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #6366f1 30%, #a78bfa 70%);
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(255,255,255,0.04);
+  }
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #7c3aed #e0e7ef;
+}
